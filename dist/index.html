@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Rko Reader</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="jszip.min.js"></script>
+  <script defer src="page-flip.browser.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body data-view="desk">
+  <!-- Local symbols keep the interface independent of icon fonts and CDNs. -->
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-mark" viewBox="0 0 32 32">
+        <g fill="currentColor" stroke="none" transform="rotate(22 16 16)">
+          <path d="M6 14h20c.2 8-3.4 12.8-8.1 14.6L16 31l-1.9-2.4C9.4 26.8 5.8 22 6 14Z"/>
+          <path d="M4 12C4.6 6.8 9.4 5 14.5 5c.1-2 .9-3.7 2-4.9l2.7 1.1C18 2.6 17.6 3.5 17.5 5 23 5 27.4 7.3 28 12Z"/>
+        </g>
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+      <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
+      </symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v8H3zm11 0h7v8h-7zM3 15h7v6H3zm11 0h7v6h-7z"/></symbol>
+      <symbol id="i-shelf" viewBox="0 0 24 24"><path d="M3 4h4v16H3zm4 2h4v14H7zm6 0 4-1 4 14-4 1z"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></symbol>
+      <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+      <symbol id="i-write" viewBox="0 0 24 24"><path d="M12 4H4v16h16v-8M10 14l1-4 8-8 3 3-8 8z"/></symbol>
+      <symbol id="i-cup" viewBox="0 0 24 24"><path d="M3 7h14v5a7 7 0 0 1-14 0zm14 1h2a3 3 0 0 1 0 6h-2M2 21h17M7 2v2m5-2v2"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.5 7"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24">
+        <g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+  <input id="epub-upload" type="file" accept=".epub,application/epub+zip" multiple hidden>
+  <header class="masthead" id="top-toolbar">
+    <button class="wordmark" data-view-target="desk" aria-label="Rko Reader home">
+      <svg width="30" height="30" aria-hidden="true"><use href="#i-mark"/></svg>Rko Reader
+    </button>
+    <nav id="mode-switcher" class="main-nav" aria-label="Workspace">
+      <button id="nav-desk-btn" data-view-target="desk" aria-controls="desk-view" aria-current="page">Desk</button>
+      <button id="nav-library-btn" data-view-target="library" aria-controls="library-view">Library</button>
+      <button id="nav-journal-btn" data-view-target="journal" aria-controls="journal-view">Journals</button>
+    </nav>
+    <div class="actions">
+      <button class="icon-btn" id="search-btn" aria-label="Search workspace" aria-keyshortcuts="Control+K Meta+K" title="Search" aria-controls="search-dialog">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      </button>
+      <button class="icon-btn" id="profile-btn" data-action="settings" aria-label="Settings" title="Settings" aria-controls="settings-dialog">
+        <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>
+      </button>
+      <button class="primary compact" data-action="import">
+        <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Import
+      </button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- Desk / independently placed objects on the tabletop. -->
+    <section class="view desk" id="desk-view" aria-label="Reading desk">
+      <div class="desk-dateline">
+        <time id="desk-date"></time>
+        <span class="rule" aria-hidden="true"></span><button class="text-btn" id="desk-list" data-view-target="library" hidden></button>
+        <time id="desk-clock"></time>
+      </div>
+      <div id="tabletop">
+        <section id="goal-card" class="movable day-slip" data-piece="goal">
+          <svg class="dial" aria-hidden="true" viewBox="0 0 200 200">
+            <g stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M100.00 21.00L100.00 13.00" opacity="1"/><path d="M108.68 17.45L109.09 13.48" opacity="0.42"/><path d="M117.26 18.81L118.09 14.90" opacity="0.42"/><path d="M125.65 21.06L126.88 17.26" opacity="0.42"/><path d="M133.76 24.18L135.39 20.52" opacity="0.42"/><path d="M139.50 31.58L143.50 24.66" opacity="1"/><path d="M148.79 32.85L151.14 29.62" opacity="0.42"/><path d="M155.54 38.32L158.21 35.35" opacity="0.42"/><path d="M161.68 44.46L164.65 41.79" opacity="0.42"/><path d="M167.15 51.21L170.38 48.86" opacity="0.42"/><path d="M168.42 60.50L175.34 56.50" opacity="1"/><path d="M175.82 66.24L179.48 64.61" opacity="0.42"/><path d="M178.94 74.35L182.74 73.12" opacity="0.42"/><path d="M181.19 82.74L185.10 81.91" opacity="0.42"/><path d="M182.55 91.32L186.52 90.91" opacity="0.42"/><path d="M179.00 100.00L187.00 100.00" opacity="1"/><path d="M182.55 108.68L186.52 109.09" opacity="0.42"/><path d="M181.19 117.26L185.10 118.09" opacity="0.42"/><path d="M178.94 125.65L182.74 126.88" opacity="0.42"/><path d="M175.82 133.76L179.48 135.39" opacity="0.42"/><path d="M168.42 139.50L175.34 143.50" opacity="1"/><path d="M167.15 148.79L170.38 151.14" opacity="0.42"/><path d="M161.68 155.54L164.65 158.21" opacity="0.42"/><path d="M155.54 161.68L158.21 164.65" opacity="0.42"/><path d="M148.79 167.15L151.14 170.38" opacity="0.42"/><path d="M139.50 168.42L143.50 175.34" opacity="1"/><path d="M133.76 175.82L135.39 179.48" opacity="0.42"/><path d="M125.65 178.94L126.88 182.74" opacity="0.42"/><path d="M117.26 181.19L118.09 185.10" opacity="0.42"/><path d="M108.68 182.55L109.09 186.52" opacity="0.42"/><path d="M100.00 179.00L100.00 187.00" opacity="1"/><path d="M91.32 182.55L90.91 186.52" opacity="0.42"/><path d="M82.74 181.19L81.91 185.10" opacity="0.42"/><path d="M74.35 178.94L73.12 182.74" opacity="0.42"/><path d="M66.24 175.82L64.61 179.48" opacity="0.42"/><path d="M60.50 168.42L56.50 175.34" opacity="1"/><path d="M51.21 167.15L48.86 170.38" opacity="0.42"/><path d="M44.46 161.68L41.79 164.65" opacity="0.42"/><path d="M38.32 155.54L35.35 158.21" opacity="0.42"/><path d="M32.85 148.79L29.62 151.14" opacity="0.42"/><path d="M31.58 139.50L24.66 143.50" opacity="1"/><path d="M24.18 133.76L20.52 135.39" opacity="0.42"/><path d="M21.06 125.65L17.26 126.88" opacity="0.42"/><path d="M18.81 117.26L14.90 118.09" opacity="0.42"/><path d="M17.45 108.68L13.48 109.09" opacity="0.42"/><path d="M21.00 100.00L13.00 100.00" opacity="1"/><path d="M17.45 91.32L13.48 90.91" opacity="0.42"/><path d="M18.81 82.74L14.90 81.91" opacity="0.42"/><path d="M21.06 74.35L17.26 73.12" opacity="0.42"/><path d="M24.18 66.24L20.52 64.61" opacity="0.42"/><path d="M31.58 60.50L24.66 56.50" opacity="1"/><path d="M32.85 51.21L29.62 48.86" opacity="0.42"/><path d="M38.32 44.46L35.35 41.79" opacity="0.42"/><path d="M44.46 38.32L41.79 35.35" opacity="0.42"/><path d="M51.21 32.85L48.86 29.62" opacity="0.42"/><path d="M60.50 31.58L56.50 24.66" opacity="1"/><path d="M66.24 24.18L64.61 20.52" opacity="0.42"/><path d="M74.35 21.06L73.12 17.26" opacity="0.42"/><path d="M82.74 18.81L81.91 14.90" opacity="0.42"/><path d="M91.32 17.45L90.91 13.48" opacity="0.42"/></g>
+            <circle class="dial-track" cx="100" cy="100" r="94"/>
+            <circle id="dial-fill" cx="100" cy="100" r="94" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 100 100)"/>
+            <g stroke="currentColor" stroke-linecap="round">
+              <path id="hours" d="M100 106V55" stroke-width="5"/>
+              <path id="minutes" d="M100 108V30" stroke-width="3"/>
+              <path id="seconds" d="M100 114V23" stroke="#b86140" stroke-width="1.3"/>
+            </g><path fill="currentColor" d="M96 100a4 4 0 1 0 8 0a4 4 0 1 0-8 0"/>
+          </svg>
+          <button id="goal-toggle" aria-label="Today's reading goal" aria-expanded="false" aria-controls="goal-summary"></button>
+          <form id="goal-summary" hidden>
+            <div class="split"><b>Today’s reading</b><button type="button" id="goal-close" aria-label="Collapse">×</button></div>
+            <div id="goal-time"></div>
+            <progress id="goal-progress" max="90" value="0" aria-label="Reading goal"></progress>
+            <div id="goal-subtitle"></div>
+            <label for="clock-goal">Daily goal in minutes</label>
+            <div class="split"><input type="number" id="clock-goal" min="1" max="1440" required><button class="secondary">Save</button></div>
+          </form>
+        </section>
+        <button class="movable notebook" data-piece="notes" data-tool="notes" style="--cloth:#334e43;--angle:-6deg"><span>Notes</span><svg width="17" height="17"><use href="#i-mark"/></svg></button>
+        <button class="movable notebook" data-piece="essays" data-tool="essays" style="--cloth:#652f39;--angle:3deg"><span>Essays</span><svg width="17" height="17"><use href="#i-mark"/></svg></button>
+        <button class="movable notebook" data-piece="highlights" data-tool="highlights" style="--cloth:#855936;--angle:-2deg"><span>Highlights</span><svg width="17" height="17"><use href="#i-mark"/></svg></button>
+        <div id="desk-books"></div>
+        <section id="desk-empty" class="movable invitation" data-piece="welcome">
+          <svg width="34" height="34" aria-hidden="true"><use href="#i-mark"/></svg>
+          <h1>A quiet place<br>to read.</h1>
+          <button class="primary" id="desk-start" data-action="import">Import an EPUB</button>
+          <button class="primary" id="desk-go-library-btn" data-view-target="library" hidden>Choose a book</button>
+        </section>
+        <section id="canvas-widget" class="scratchpad movable" data-piece="pad" aria-labelledby="canvas-title">
+            <header class="split" data-drag>
+              <h2 id="canvas-title">Notepad</h2>
+              <button class="icon-btn" id="canvas-expand-btn" aria-label="Expand notepad" title="Expand notepad" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="#i-write"/></svg>
+              </button>
+            </header>
+            <textarea id="canvas-textarea" rows="6" aria-labelledby="canvas-title" placeholder="A line worth remembering…" spellcheck="true"></textarea>
+            <footer class="split">
+              <small id="canvas-save-state" role="status"></small>
+              <button id="canvas-to-note" class="text-btn" disabled>Save as note</button>
+            </footer>
+          </section>
+        <button class="movable drink" data-piece="coffee" title="Drag to move · Click to start or pause a coffee break" aria-label="Coffee break">
+          <img src="assets/coffee.png" alt="" draggable="false"><span class="cup-time" hidden></span>
+        </button>
+        <button hidden class="movable drink" data-piece="tea" title="Drag to move · Click to start or pause a tea break" aria-label="Tea break">
+          <img src="assets/tea.png" alt="" draggable="false"><span class="cup-time" hidden></span>
+        </button>
+      </div>
+      <div class="desk-foot split">
+        <button class="text-btn" id="reset-desk">Reset desk layout</button>
+        <div class="break-timer" id="espresso-timer-bar">
+          <button id="espresso-toggle" aria-pressed="false"><span id="espresso-label">Coffee break</span><span id="espresso-timer-text" role="timer">15:00</span></button>
+          <button class="icon-btn" id="espresso-reset-btn" aria-label="Reset timer"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Library / one collection, two presentations of the same book. -->
+    <section class="view library" id="library-view" aria-labelledby="library-title" hidden>
+      <header class="view-heading split">
+        <h1 id="library-title">Library <span class="count" id="library-total-count">0</span></h1>
+        <div class="segments" id="cover-mode-toggle" role="group" aria-label="Shelf display">
+          <button data-display="covers" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Covers</button>
+          <button data-display="spines" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Spines</button>
+        </div>
+      </header>
+      <div class="library-controls split">
+        <div class="filters" role="group" aria-label="Reading status">
+          <button data-filter="all" aria-pressed="true">All books</button>
+          <button data-filter="want" aria-pressed="false">To read</button>
+          <button data-filter="reading" aria-pressed="false">Reading</button>
+          <button data-filter="read" aria-pressed="false">Finished</button>
+        </div>
+        <div class="actions">
+          <select id="library-author" aria-label="Filter by author"><option value="">All authors</option></select>
+          <select id="library-sort" aria-label="Sort books">
+            <option value="custom">Custom</option>
+            <option value="recent" selected>Recent activity</option>
+            <option value="added">Date added</option>
+            <option value="title">Title</option>
+            <option value="author">Author</option>
+          </select>
+        </div>
+      </div>
+      <ul class="collection" id="library-books" data-display="covers" aria-label="Books"></ul>
+      <div class="empty" id="library-empty" hidden>
+        <h2 id="library-empty-title">Your library is empty</h2>
+        <button class="primary" data-action="import">Import EPUBs</button>
+        <button class="text-btn" id="clear-filters" hidden>Clear filters</button>
+      </div>
+    </section>
+
+    <!-- Journal / the writing tools share one quiet, full-height workspace. -->
+    <section class="view journal" id="journal-view" aria-labelledby="journal-title" hidden>
+      <header class="view-heading split">
+        <h1 id="journal-title">Journals</h1>
+        
+      </header>
+      <div class="journal-controls split">
+        <div class="filters" role="group" aria-label="Journals section">
+          <button data-tool="notes" aria-pressed="true">Notes</button>
+          <button data-tool="essays" aria-pressed="false">Essays</button>
+          <button data-tool="highlights" aria-pressed="false">Highlights</button>
+        </div>
+        <button id="new-entry" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span id="new-entry-label">New note</span></button>
+        <button id="entry-focus" class="secondary" aria-pressed="false">Expand</button>
+        <input type="search" id="journal-search" placeholder="Search journals" aria-label="Search journals">
+      </div>
+      <div class="journal-layout">
+        <div class="journal-index leaf">
+          <div class="leaf-meta"><span id="journal-kind">Notes</span><span id="journal-count"></span></div>
+          <h2 class="journal-folio">Contents</h2>
+          <ul id="entry-list" class="entry-list" aria-label="Entries"></ul>
+          <p id="journal-empty" class="muted" hidden>No entries yet.</p>
+        </div>
+        <div class="journal-right leaf">
+          <div class="leaf-meta"><time id="journal-date"></time><span id="journal-number"></span></div>
+        <article id="entry-editor" class="editor" aria-label="Writing space" hidden>
+          <header class="split">
+            <select id="entry-book" aria-label="Linked book"><option value="">No linked book</option></select>
+            <div class="actions">
+
+              <button id="entry-delete" class="text-btn danger">Delete</button>
+            </div>
+          </header>
+          <input id="entry-title" type="text" aria-label="Entry title" placeholder="Untitled" dir="auto">
+          <div id="writing-tools" role="toolbar" aria-label="Formatting"><select data-cmd="formatBlock" aria-label="Paragraph style"><option value="p">Body</option><option value="h2">Heading</option><option value="h3">Subtitle</option></select><select data-cmd="fontSize" aria-label="Font size"><option value="">Size</option><option value="1">10 px</option><option value="2">13 px</option><option value="3">16 px</option><option value="4">18 px</option><option value="5">24 px</option><option value="6">32 px</option><option value="7">48 px</option></select><button title="Bold" aria-label="Bold" data-cmd="bold"><b>B</b></button><button title="Italic" aria-label="Italic" data-cmd="italic"><i>I</i></button><button title="Strikethrough" aria-label="Strikethrough" data-cmd="strikeThrough"><s>S</s></button><button title="Bullets" aria-label="Bullets" data-cmd="insertUnorderedList">• ≡</button><button title="Numbered list" aria-label="Numbered list" data-cmd="insertOrderedList">1.</button><button title="Align left" aria-label="Align left" data-cmd="justifyLeft">⇤</button><button title="Center" aria-label="Center" data-cmd="justifyCenter">↔</button><button title="Align right" aria-label="Align right" data-cmd="justifyRight">⇥</button><button title="Justify" aria-label="Justify" data-cmd="justifyFull">☰</button><button title="Undo" aria-label="Undo" data-cmd="undo">↶</button><button title="Redo" aria-label="Redo" data-cmd="redo">↷</button><button title="Clear formatting" aria-label="Clear formatting" data-cmd="removeFormat">Tx</button><button data-cmd="hiliteColor" data-color="#f3da80" style="--swatch:#f3da80" title="Gold highlight" aria-label="Gold highlight"></button><button data-cmd="hiliteColor" data-color="#aedbb9" style="--swatch:#aedbb9" title="Sage highlight" aria-label="Sage highlight"></button><button data-cmd="hiliteColor" data-color="#b3d6ed" style="--swatch:#b3d6ed" title="Blue highlight" aria-label="Blue highlight"></button><button data-cmd="hiliteColor" data-color="#efb9bb" style="--swatch:#efb9bb" title="Rose highlight" aria-label="Rose highlight"></button></div><div id="entry-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Entry text" spellcheck="true" dir="auto"></div><div id="quick-format" hidden></div>
+          <footer class="split"><span id="entry-word-count">0 words</span><span role="status" id="entry-save-state"></span></footer>
+        </article>
+        <div id="journal-highlights" class="quote-list" hidden></div>
+        <div class="journal-blank"><button id="start-page"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4M5 15l4 4"/></svg><span id="start-label">Start a note</span></button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reader / Rko Reader owns only the contents of book-wrapper. -->
+    <section id="reader-view" class="reader" aria-label="Book reader" hidden>
+      <header id="reader-toolbar" class="reader-bar">
+        <div class="actions">
+          <button id="reader-back-btn" class="text-btn"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span id="reader-return">Desk</span></button>
+          <button id="chapters-btn" class="icon-btn" aria-controls="chapters-drawer" aria-label="Chapters" title="Chapters">
+            <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+          </button>
+        </div>
+        <h1 id="book-title" dir="auto"></h1>
+        <div class="actions">
+          <button id="appearance-btn" aria-label="Reading appearance" title="Reading appearance" aria-controls="reader-appearance-controls">Aa</button>
+          <button id="bookmark-btn" class="icon-btn" aria-label="Bookmark page" title="Bookmark page" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>
+          </button>
+          <button id="drawer-toggle" class="icon-btn" aria-label="Annotations" title="Annotations" aria-controls="notes-drawer">
+            <svg class="icon" aria-hidden="true"><use href="#i-write"/></svg>
+          </button>
+        </div>
+      </header>
+      <div id="book-stage-frame" class="reader-stage">
+        <button id="prev-btn" class="page-turn" aria-label="Previous page" aria-keyshortcuts="ArrowLeft"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+        <div id="hardcover-board" class="book-board">
+          <div id="left-page-stack" class="page-stack" aria-hidden="true"></div>
+          <div id="book-wrapper" tabindex="0" role="region" aria-label="Book pages"></div>
+          <div class="turn-edge" data-dir="-1" aria-hidden="true"></div>
+          <div class="turn-edge" data-dir="1" aria-hidden="true"></div>
+          <div id="right-page-stack" class="page-stack" aria-hidden="true"></div>
+        </div>
+        <button id="next-btn" class="page-turn" aria-label="Next page" aria-keyshortcuts="ArrowRight"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+      </div>
+      <footer id="bottom-status-bar" class="reader-footer">
+        <span id="page-indicator" aria-live="polite">Page 1</span>
+        <input type="range" id="page-scrubber" min="0" max="0" value="0" aria-label="Go to page">
+        <span id="percent-indicator">0%</span>
+      </footer>
+      <div id="highlight-popover" class="selection-tools" role="group" aria-label="Selected text" hidden>
+        <button class="swatch ochre" data-color="#f0de80" aria-label="Highlight in yellow"></button>
+        <button class="swatch sage" data-color="#b0d9bf" aria-label="Highlight in green"></button>
+        <button class="swatch sky" data-color="#accde8" aria-label="Highlight in blue"></button>
+        <button class="swatch rose" data-color="#e8b8c9" aria-label="Highlight in pink"></button>
+        <button id="define-btn">Define</button>
+        <button id="google-btn">Google</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Book details / the same entry point is available in both shelf modes. -->
+  <dialog id="quick-book" aria-labelledby="quick-title">
+      <button id="cover-peek" data-choice="open" aria-label="Open this book"></button>
+      <div class="quick-actions">
+      <header class="split"><h2 id="quick-title"></h2><button class="icon-btn" data-close aria-label="Close book menu"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <button data-choice="open">Open</button>
+      <button data-choice="cover">Edit cover</button>
+      <hr>
+      <button data-choice="read">Mark as finished</button>
+      <button data-choice="want">Mark as to be read</button>
+      <button data-choice="reading">Mark as reading</button>
+      <hr>
+      <button data-choice="delete" class="danger">Delete</button>
+      </div>
+    </dialog>
+    <dialog id="book-dialog" class="sheet book-details" aria-labelledby="detail-title">
+    <header class="dialog-head split">
+      <span class="eyebrow">Book details</span>
+      <button class="icon-btn" data-close aria-label="Close details"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="detail-layout">
+      <div class="detail-art" id="detail-art"></div>
+      <div class="detail-copy">
+        <h2 id="detail-title" dir="auto"></h2>
+        <p id="detail-author" class="byline" dir="auto"></p>
+        <p id="detail-progress" class="muted"></p>
+        <label class="field">Reading status
+          <select id="detail-status">
+            <option value="want">To read</option>
+            <option value="reading">Reading</option>
+            <option value="read">Finished</option>
+          </select>
+        </label>
+        <button class="primary" id="detail-read" data-action="read">Read book</button>
+        <button class="secondary" id="change-cover" aria-controls="cover-dialog">Change cover</button>
+      </div>
+    </div>
+    <footer class="dialog-foot split">
+      <button class="text-btn danger" id="remove-book">Remove from library</button>
+      <button class="text-btn" id="detail-journal">View highlights <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </footer>
+  </dialog>
+
+  <!-- Web lookups start only on submission. Keep the preview separate from saved artwork. -->
+  <dialog id="cover-dialog" class="sheet cover-studio" aria-labelledby="cover-heading">
+    <header class="dialog-head split">
+      <div>
+        <p class="eyebrow" id="cover-book-name" dir="auto"></p>
+        <h2 id="cover-heading">Cover &amp; spine</h2>
+      </div>
+      <button class="icon-btn" data-close aria-label="Cancel cover changes"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="cover-layout">
+      <section class="cover-browser" aria-label="Find artwork">
+        <form id="cover-search-form" role="search" aria-label="Search Open Library">
+          <label for="cover-query">Search Open Library</label>
+          <div class="search-line">
+            <input id="cover-query" name="q" type="search" required maxlength="250" placeholder="Title, author or ISBN" autocomplete="off" autofocus>
+            <button class="primary" type="submit">Search</button>
+          </div>
+        </form>
+        <div class="actions cover-sources">
+          <input id="cover-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <button class="text-btn" id="choose-cover-file">Choose local image</button>
+          <button class="text-btn" id="restore-cover">Use EPUB cover</button>
+        </div>
+        <p id="cover-status" class="muted" role="status">Search to see available editions.</p>
+        <ul id="cover-results" class="edition-grid" aria-label="Available covers" aria-busy="false"></ul>
+        <button class="secondary" id="cover-more" hidden>More editions</button>
+      </section>
+      <section class="cover-preview" aria-labelledby="preview-title">
+        <h3 class="eyebrow" id="preview-title">Shelf preview</h3>
+        <div class="proof" id="cover-proof" data-display="both"></div>
+        <p class="muted" id="cover-caption" dir="auto"></p>
+        <label class="check-line">
+          <input type="checkbox" id="spine-auto" checked>Match spine to cover
+        </label>
+        <label class="check-line">Spine crop <input type="range" min="0" max="100" id="spine-crop"></label>
+        <fieldset id="spine-colors" disabled>
+          <legend>Spine colors</legend>
+          <label>Binding <input type="color" id="spine-base" value="#26342e"></label>
+          <label>Lettering <input type="color" id="spine-ink" value="#fffaf0"></label>
+          <label>Detail <input type="color" id="spine-accent" value="#c09c65"></label>
+        </fieldset>
+      </section>
+    </div>
+    <footer class="dialog-foot split">
+      <button class="text-btn" id="download-cover" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download image</button>
+      <div class="actions">
+        <button class="secondary" data-close>Cancel</button>
+        <button class="primary" id="apply-cover" disabled>Save cover &amp; spine</button>
+      </div>
+    </footer>
+  </dialog>
+
+  <dialog class="sheet finder" id="search-dialog" aria-labelledby="search-heading">
+    <header class="dialog-head split">
+      <h2 id="search-heading">Search</h2>
+      <button class="icon-btn" data-close aria-label="Close search"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <input id="global-search" type="search" aria-label="Search books and journals" placeholder="Books, authors, notes or highlights" autocomplete="off" autofocus>
+    <p id="search-results-summary" class="muted" role="status"></p>
+    <ul id="search-results-list" class="entry-list"></ul>
+  </dialog>
+
+  <dialog class="sheet preferences" id="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <header class="dialog-head split">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close settings"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <label class="field">Interface language
+        <select id="interface-language"><option value="en" lang="en">English</option><option value="ka" lang="ka">ქართული</option></select>
+      </label>
+      <label class="field">Reader name <input id="reader-name" type="text" maxlength="70" autocomplete="off"></label>
+      <fieldset class="field theme-picker"><legend>Appearance</legend>
+        <div class="segments">
+          <button type="button" data-mode="light">Light</button>
+          <button type="button" data-mode="dark">Dark</button>
+          <button type="button" data-mode="system">System</button>
+        </div>
+      </fieldset>
+      <fieldset class="field theme-picker"><legend>Desk drink</legend>
+        <div class="segments">
+          <button type="button" data-drink="coffee">Coffee</button>
+          <button type="button" data-drink="tea">Tea</button>
+        </div>
+      </fieldset>
+      <label class="field">Spine blur <output id="blur-value" for="spine-blur"></output><input id="spine-blur" type="range" min="0" max="8" step=".5" value="2.5"></label>
+      <label class="field">Daily reading goal in minutes <input id="daily-goal" type="number" min="1" max="1440" value="90" required></label>
+      <label class="field">Break length in minutes <input id="break-minutes" type="number" min="1" max="180" value="15" required></label>
+      <label class="check-line"><input id="canvas-enabled" type="checkbox" checked>Show notepad on the desk</label>
+      <div class="split reset-row"><span>Library management</span><button type="button" class="text-btn danger" id="reset-library">Reset library…</button></div>
+      <footer class="dialog-foot actions">
+        <button type="button" class="secondary" data-close>Cancel</button>
+        <button class="primary" type="submit">Save settings</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="sheet reader-options" id="reader-appearance-controls" aria-labelledby="appearance-title">
+    <header class="dialog-head split">
+      <h2 id="appearance-title">Reading appearance</h2>
+      <button class="icon-btn" data-close aria-label="Close appearance"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <label class="field">Typeface
+      <select id="font-family">
+        <option value='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Modern sans</option>
+        <option value='Georgia, "Times New Roman", serif'>Georgia</option>
+        <option value='Garamond, "Palatino Linotype", serif'>Garamond</option>
+        <option value='-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'>System sans</option>
+        <option value='Verdana, Geneva, sans-serif'>Verdana</option>
+        <option value='Consolas, "Courier New", monospace'>Monospace</option>
+      </select>
+    </label>
+    <div class="split">
+      <span>Text size</span>
+      <div class="segments" role="group" aria-label="Text size">
+        <button id="font-dec" aria-label="Smaller text">A−</button>
+        <output id="font-size-label">17 px</output>
+        <button id="font-inc" aria-label="Larger text">A+</button>
+      </div>
+    </div>
+    <div class="split paper-colors">
+      <label>Paper <input type="color" id="bg-color" value="#f8f6f0"></label>
+      <label>Ink <input type="color" id="text-color" value="#292825"></label>
+    </div>
+    <button id="reset-appearance" class="text-btn">Restore defaults</button>
+  </dialog>
+
+  <dialog id="chapters-drawer" class="sheet side-sheet left" aria-labelledby="chapters-title">
+    <header class="dialog-head split">
+      <h2 id="chapters-title">Chapters</h2>
+      <button class="icon-btn" data-close aria-label="Close chapters"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <nav aria-label="Table of contents"><ol id="chapters-list" class="entry-list"></ol></nav>
+  </dialog>
+
+  <dialog id="notes-drawer" class="sheet side-sheet right" aria-labelledby="annotations-title">
+    <header class="dialog-head split">
+      <h2 id="annotations-title">Annotations</h2>
+      <button class="icon-btn" data-close aria-label="Close annotations"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <h3>Bookmarks</h3>
+    <ul id="bookmarks-list" class="entry-list"></ul>
+    <h3>Highlights</h3>
+    <ul id="highlights-list" class="quote-list"></ul>
+  </dialog>
+
+  <dialog class="sheet" id="lookup-modal" aria-labelledby="lookup-term">
+    <header class="dialog-head split">
+      <h2 id="lookup-term">Definition</h2>
+      <button class="icon-btn" data-close aria-label="Close definition"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <div id="lookup-body" role="status"></div>
+    <button id="lookup-google-fallback" class="text-btn">Search on Google</button>
+  </dialog>
+
+  <dialog class="sheet" id="reset-options" aria-labelledby="reset-title">
+    <h2 id="reset-title">Reset library</h2>
+    <p id="reset-count"></p>
+    <p>Also permanently delete any checked items</p>
+    <label><input type="checkbox" id="clear-marks"> Book highlights</label>
+    <label><input type="checkbox" id="clear-pins"> Bookmarks</label>
+    <label><input type="checkbox" id="clear-log"> Reading positions, status and daily statistics</label>
+    <small>Unchecked data is retained for reimport. Saved passages remain in Highlights. Personal journals and their highlights are always kept.</small>
+    <footer class="dialog-foot actions"><button data-close class="secondary" autofocus>Cancel</button><button class="primary danger" id="review-reset">Review reset</button></footer>
+  </dialog>
+  <dialog class="sheet confirm" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+      <h2 id="confirm-title">Confirm removal</h2>
+      <p id="confirm-message"></p>
+      <footer class="dialog-foot actions">
+        <button class="secondary" value="cancel" autofocus>Cancel</button>
+        <button class="primary danger" id="confirm-accept" value="confirm">Remove</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="loading-overlay" class="loading-overlay" role="status" hidden>
+    <progress aria-label="Working"></progress><span id="loading-text">Opening book…</span>
+  </div>
+  <div id="toast" class="toast" role="status" aria-atomic="true"></div>
+  <noscript>Rko Reader requires JavaScript to open books and save reading progress.</noscript>
+
+  <!-- Shared artwork. Set the image source only after a cover is available.
+       The binding uses --spine-base, --spine-ink and --spine-accent on .volume.
+       A narrow crop of the same cover supplies the decorative band. -->
+  <template id="volume-template">
+    <span class="volume" aria-hidden="true">
+      <span class="binding">
+        <span class="binding-band"><img data-part="band" alt="" decoding="async" hidden></span>
+        <span class="binding-title" data-part="title" dir="auto"></span>
+        <svg class="binding-mark" width="16" height="16"><use href="#i-mark"/></svg>
+      </span>
+      <span class="jacket">
+        <img class="jacket-image" data-part="image" alt="" decoding="async" hidden>
+        <span class="type-cover" data-part="fallback">
+          <span class="type-title" data-part="title" dir="auto"></span>
+          <span class="type-author" data-part="author" dir="auto"></span>
+          <svg width="22" height="22"><use href="#i-mark"/></svg>
+        </span>
+      </span>
+    </span>
+  </template>
+
+  <template id="shelf-item-template">
+    <li class="shelf-item">
+      <button class="book-open" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" data-action="menu" aria-haspopup="dialog">
+        <span class="shelf-art" data-part="art"></span>
+        <span class="book-caption">
+          <span class="book-name" data-part="title" dir="auto"></span>
+          <span class="book-author" data-part="author" dir="auto"></span>
+        </span>
+      </button>
+      <button class="icon-btn book-more" data-action="details" aria-label="Book details and cover" title="Book details and cover">
+        <svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>
+      </button>
+      <progress data-part="progress" max="100" value="0" aria-label="Reading progress" hidden></progress>
+    </li>
+  </template>
+
+  <template id="edition-template">
+    <li class="edition">
+      <button class="edition-choice" data-action="preview-cover" aria-pressed="false">
+        <img data-part="thumbnail" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+        <span data-part="edition" dir="auto"></span>
+        <small data-part="publisher" dir="auto"></small>
+      </button>
+    </li>
+  </template>
+
+  <template id="quote-template">
+    <li class="quote">
+      <blockquote data-part="quote" dir="auto"></blockquote>
+      <div class="split">
+        <button class="text-btn" data-action="jump" data-part="location"></button>
+        <button class="text-btn danger" data-action="remove-highlight">Remove</button>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "identifier":"main",
+  "description":"Rko Reader desktop window and user-selected cover exports",
+  "windows":["main"],
+  "permissions":[
+    "core:default","core:window:allow-set-title","core:window:allow-set-min-size",
+    "dialog:allow-save","fs:allow-write-file",
+    {"identifier":"http:default","allow":[{"url":"https://openlibrary.org/*"},{"url":"https://covers.openlibrary.org/*"},{"url":"https://api.dictionaryapi.dev/*"}]},
+    {"identifier":"opener:allow-open-url","allow":[{"url":"https://www.google.com/search*"}]}
+  ]
+}

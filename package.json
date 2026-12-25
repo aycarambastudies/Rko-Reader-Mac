@@ -1,0 +1,7 @@
+{
+  "name":"rko-reader-macos",
+  "version":"1.0.0",
+  "private":true,
+  "scripts":{"tauri":"tauri","build:mac":"bash build-mac.sh"},
+  "devDependencies":{"@tauri-apps/cli":"2.13.1"}
+}

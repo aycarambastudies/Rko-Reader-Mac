@@ -1,0 +1,15 @@
+[package]
+name = "rko-reader"
+version = "1.0.0"
+edition = "2021"
+description = "Rko Reader for macOS"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-http = "2"
